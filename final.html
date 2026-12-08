@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ver recuerdos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #030508; color: #f1faee;
+      font-family: 'Fira Code', 'Noto Sans SC', monospace;
+      overflow: hidden; user-select: none;
+    }
+    @import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Noto+Sans+SC:wght@400;500&display=swap");
+* { box-sizing: border-box; margin: 0px; padding: 0px; }
+html, body { width: 100%; height: 100%; background: rgb(3, 5, 8); color: rgb(241, 250, 238); font-family: "Fira Code", "Noto Sans SC", monospace; overflow: hidden; user-select: none; }
+#ascii-canvas, #star-canvas { position: fixed; inset: 0px; width: 100vw; height: 100vh; }
+#ascii-canvas { z-index: 1; transition: opacity 0.8s; }
+#ascii-canvas.dimmed { opacity: 0.08; }
+#star-canvas { z-index: 4; pointer-events: none; }
+.hidden { display: none !important; }
+.hud-top { position: fixed; top: 16px; left: 18px; right: 18px; z-index: 30; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.hud-left, .hud-right { display: flex; gap: 8px; pointer-events: auto; }
+.minimal-btn { background: rgba(8, 12, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.22); color: rgb(241, 250, 238); padding: 6px 12px; border-radius: 6px; font-family: inherit; font-size: 12px; cursor: pointer; backdrop-filter: blur(8px); transition: 0.2s; }
+.minimal-btn:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.45); }
+.bottom-corner-trigger { position: fixed; right: 24px; bottom: 24px; z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.subtle-note { font-family: "Cormorant Garamond", "Noto Sans SC", serif; font-style: italic; font-size: 17px; color: rgba(241, 250, 238, 0.82); text-shadow: rgba(0, 0, 0, 0.85) 0px 2px 10px; }
+.star-link-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: rgba(10, 15, 26, 0.82); border: 1px solid rgba(255, 209, 102, 0.48); color: rgb(255, 248, 235); font-family: inherit; font-size: 13px; cursor: pointer; backdrop-filter: blur(10px); box-shadow: rgba(0, 0, 0, 0.65) 0px 8px 25px; transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s; }
+.star-link-btn:hover { transform: translateY(-2px); border-color: rgb(255, 209, 102); box-shadow: rgba(255, 209, 102, 0.25) 0px 10px 30px; }
+.star-dot { color: rgb(255, 209, 102); font-size: 14px; }
+#editor-panel { position: fixed; top: 56px; right: 18px; width: 310px; max-height: calc(-76px + 100vh); overflow-y: auto; z-index: 45; background: rgba(10, 14, 22, 0.92); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; padding: 14px; backdrop-filter: blur(14px); box-shadow: rgba(0, 0, 0, 0.78) 0px 16px 40px; display: flex; flex-direction: column; gap: 10px; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); font-size: 13px; font-weight: 500; color: rgb(255, 209, 102); }
+.panel-header button { background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; color: rgb(241, 250, 238); font-size: 14px; cursor: pointer; }
+.panel-group { display: flex; flex-direction: column; gap: 5px; }
+.panel-group label { font-size: 11px; color: rgba(241, 250, 238, 0.84); }
+.panel-group input[type="text"], .panel-group select { width: 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(0, 0, 0, 0.55); color: rgb(255, 255, 255); font-family: inherit; font-size: 11px; }
+.panel-group input[type="file"] { font-size: 11px; color: rgb(203, 213, 225); }
+.panel-group input[type="range"] { accent-color: rgb(255, 209, 102); }
+#saved-memories-list { list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 110px; overflow-y: auto; }
+#saved-memories-list li { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.06); padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+#saved-memories-list li button { background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; color: rgb(255, 117, 143); cursor: pointer; font-size: 11px; }
+.export-btn { margin-top: 4px; padding: 9px 12px; border-radius: 6px; border: 1px solid rgba(128, 237, 153, 0.5); background: rgba(128, 237, 153, 0.16); color: rgb(216, 243, 220); font-family: inherit; font-size: 12px; cursor: pointer; transition: background 0.2s; }
+.export-btn:hover { background: rgba(128, 237, 153, 0.28); }
+#memory-stage { position: fixed; inset: 0px; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 28px; pointer-events: none; }
+#empty-memory-msg { color: rgba(255, 255, 255, 0.72); font-size: 13px; margin-bottom: 18px; text-align: center; padding: 0px 20px; }
+.memory-caption-box { text-align: center; margin-bottom: 14px; padding: 8px 18px; border-radius: 10px; background: rgba(5, 8, 15, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(6px); max-width: 86vw; }
+#memory-caption { font-family: "Cormorant Garamond", "Noto Sans SC", serif; font-size: 23px; color: rgb(255, 248, 235); margin-bottom: 2px; }
+#memory-counter { font-size: 11px; color: rgba(255, 209, 102, 0.85); }
+.memory-nav { display: flex; gap: 10px; pointer-events: auto; }
+
+    #pixel-tv-canvas {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 2 !important;
+      pointer-events: none !important;
+      image-rendering: pixelated;
+    }
+    #star-canvas { z-index: 4 !important; }
+    #config-toggle-btn { display: inline-flex !important; }
+    #btn-export, .export-btn { display: none !important; }
+    #editor-panel {
+      z-index: 45 !important;
+      max-height: calc(100vh - 70px);
+      overflow-y: auto;
+    }
+    #editor-panel.hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <video id="source-video" muted loop playsinline style="display:none;"></video>
+  <canvas id="ascii-sample-canvas" style="display:none;"></canvas>
+  <canvas id="ascii-canvas"></canvas>
+  <div id="yt-tv-screen-box" style="position:fixed;z-index:1;overflow:hidden;display:none;pointer-events:auto;background:#000;"></div>
+  <canvas id="pixel-tv-canvas"></canvas>
+  <canvas id="star-canvas" class="hidden"></canvas>
+  <div id="yt-audio-hidden-holder" style="position:fixed;bottom:0;left:0;width:220px;height:220px;z-index:0;opacity:0.01;pointer-events:none;overflow:hidden;display:none;"></div>
+
+  <header class="hud-top">
+    <div class="hud-left">
+      <button class="minimal-btn" onclick="toggleAudio()" id="music-toggle-btn">♪ off</button>
+      <button class="minimal-btn" onclick="cycleAsciiColor()" id="color-cycle-btn">🎨 menta</button>
+      <button class="minimal-btn" onclick="cycleLanguage()" id="lang-cycle-btn">🌐 ES</button>
+    </div>
+    <div class="hud-right">
+      <button class="minimal-btn" onclick="togglePanel()" id="config-toggle-btn">⚙ configurar</button>
+    </div>
+  </header>
+
+  <aside id="editor-panel" class="hidden">
+  <div class="panel-header">
+    <span id="lbl-panel-title">personalizar</span>
+    <button onclick="togglePanel()">✕</button>
+  </div>
+
+  <div class="panel-group">
+    <label for="lang-select" id="lbl-lang">🌐 Idioma / Language / 语言</label>
+    <select id="lang-select" onchange="setLanguage(this.value)">
+      <option value="es">Español</option>
+      <option value="en">English</option>
+      <option value="zh">简体中文 (Chino Simplificado)</option>
+    </select>
+  </div>
+
+  <div class="panel-group">
+    <label for="title-input" id="lbl-title">Texto del botón</label>
+    <input type="text" id="title-input" value="ver recuerdos" oninput="updateTexts()">
+  </div>
+
+  <div class="panel-group">
+    <label for="subtitle-input" id="lbl-subtitle">Nota sutil</label>
+    <input type="text" id="subtitle-input" value="para ti" oninput="updateTexts()">
+  </div>
+
+  <div class="panel-group">
+    <label for="ascii-color-select" id="lbl-color">Color ASCII (si subes video)</label>
+    <select id="ascii-color-select" onchange="changeAsciiColor(this.value)">
+      <option value="#d8f3dc">Menta suave</option>
+      <option value="#ffafcc">Rosa pastel</option>
+      <option value="#a8dadc">Azul hielo</option>
+      <option value="#80ed99">Verde retro</option>
+      <option value="#ffd166">Ámbar cálido</option>
+      <option value="#ffffff">Blanco puro</option>
+    </select>
+  </div>
+
+  <div class="panel-group">
+    <label for="density-range" id="lbl-density">Detalle de caracteres ASCII</label>
+    <input type="range" id="density-range" min="3" max="8" value="4" oninput="updateDensity(this.value)">
+  </div>
+
+  <div class="panel-group">
+    <label for="video-upload" id="lbl-video">Video de fondo en TV (opcional, máx 15MB)</label>
+    <input type="file" id="video-upload" accept="video/mp4,video/webm,video/quicktime" onchange="loadCustomVideo(event)">
+  </div>
+
+  <div class="panel-group">
+    <label for="photo-upload" id="lbl-photos">Fotos para formar con estrellas</label>
+    <input type="file" id="photo-upload" accept="image/*" multiple="" onchange="handlePhotoUpload(event)">
+    <input type="text" id="photo-text-input" placeholder="Mensaje para la última foto..." oninput="updateLastCaption(this.value)">
+  </div>
+
+  <div class="panel-group">
+    <label for="audio-upload" id="lbl-audio">Audio MP3 local (opcional)</label>
+    <input type="file" id="audio-upload" accept="audio/*" onchange="loadAudio(event)">
+  </div>
+
+  <div class="panel-group">
+    <label><span id="lbl-saved">Recuerdos guardados:</span> <span id="saved-count">0</span></label>
+    <ul id="saved-memories-list"></ul>
+  </div>
+
+  <div id="music-search-editor-box" style="margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.15); display: flex; flex-direction: column; gap: 6px;">
+    <label id="lbl-yt-music" style="font-size:11px;opacity:0.85;">🎵 Buscar canción completa (o link YT):</label>
+    <div style="display:flex;gap:4px;">
+      <input type="text" id="editor-yt-query" placeholder="Canción, artista o URL..." style="flex:1;padding:5px 8px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:4px;font-size:11px;">
+      <button type="button" id="editor-yt-btn" style="padding:5px 8px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:4px;font-size:11px;cursor:pointer;">🔍</button>
+    </div>
+    <span id="yt-music-status" style="font-size:10px;color:#ffd166;line-height:1.3;">♪ Amor Platonico — OneTapes1950s</span>
+    <div id="editor-yt-results" style="display:flex;flex-direction:column;gap:4px;max-height:155px;overflow-y:auto;"><button type="button" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: rgb(255, 255, 255); text-align: left; cursor: pointer; font-family: inherit;">
+      <img src="https://proxy.piped.private.coffee/vi/-MlmyVs2iwo/hq720.jpg?host=i.ytimg.com&amp;rs=AOn4CLBDZohA50sHO5y2t6LlGbw_33vnjQ&amp;sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg%3D%3D" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;">
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">Amor Platonico</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">OneTapes1950s · <span style="color:#a8dadc;">4:43</span></div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    </button><button type="button" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: rgb(255, 255, 255); text-align: left; cursor: pointer; font-family: inherit;">
+      <img src="https://proxy.piped.private.coffee/vi/dmHcJ8PdIQ4/hq720.jpg?host=i.ytimg.com&amp;rs=AOn4CLB6HmS8FwnJ56616I_hVk-gOMd8xQ&amp;sqp=-oaymwE2CNAFEJQDSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIFQoRjAP" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;">
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">Amor Platónico - Los Tucanes De Tijuana [Audio Oficial]</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">Master Q Music · <span style="color:#a8dadc;">3:00</span></div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    </button><button type="button" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: rgb(255, 255, 255); text-align: left; cursor: pointer; font-family: inherit;">
+      <img src="https://proxy.piped.private.coffee/vi/xbm0H_tKx8A/hq720.jpg?host=i.ytimg.com&amp;rs=AOn4CLB0g-qd9GdOrQrXdjlNyMSN48G_og&amp;sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg%3D%3D" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;">
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">Amor Platónico</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">LosTucanesTV · <span style="color:#a8dadc;">3:00</span></div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    </button><button type="button" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: rgb(255, 255, 255); text-align: left; cursor: pointer; font-family: inherit;">
+      <img src="https://proxy.piped.private.coffee/vi/pMHtCzBCv2g/hq720.jpg?host=i.ytimg.com&amp;rs=AOn4CLBTWnClk02OC4sYZsR_jZfbdbny_g&amp;sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg%3D%3D" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;">
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">Amor Platónico – Los Tucanes De Tijuana (Audio Oficial)</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">Master Q Music · <span style="color:#a8dadc;">3:05</span></div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    </button><button type="button" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: rgb(255, 255, 255); text-align: left; cursor: pointer; font-family: inherit;">
+      <img src="https://proxy.piped.private.coffee/vi/C1ylOuvTwx8/hq720.jpg?host=i.ytimg.com&amp;rs=AOn4CLAtJa2olk-erTAr-dC9fKRlDMXlLQ&amp;sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg%3D%3D" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;">
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">Amor Platonico</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">Release - Topic · <span style="color:#a8dadc;">4:02</span></div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    </button><button type="button" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: rgb(255, 255, 255); text-align: left; cursor: pointer; font-family: inherit;">
+      <img src="https://proxy.piped.private.coffee/vi/8Tr4pCY3kNU/hq720.jpg?host=i.ytimg.com&amp;rs=AOn4CLBbCrTf6mGj5vPPgcUdvNzVedTcFQ&amp;sqp=-oaymwE2CNAFEJQDSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARgRIHIoKTAP" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;">
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">Amor Platonico - Edicion Especial {Corridos 2022}</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">Puro Edicion Especial · <span style="color:#a8dadc;">3:46</span></div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    </button><button type="button" style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; color: rgb(255, 255, 255); text-align: left; cursor: pointer; font-family: inherit;">
+      <img src="https://proxy.piped.private.coffee/vi/1i78S7fQLhk/hq720.jpg?host=i.ytimg.com&amp;rs=AOn4CLBRZy4QKt4An7pVPPlXR_jZ09Gc2A&amp;sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg%3D%3D" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;">
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">Amor Platonico</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">Los Verduleros · <span style="color:#a8dadc;">3:08</span></div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    </button></div>
+    <label id="lbl-yt-video" style="font-size:11px;opacity:0.85;margin-top:2px;">📺 Video de YouTube en TV (opcional):</label>
+    <div style="display:flex;gap:4px;">
+      <input type="text" id="yt-video-input" placeholder="Vacío = gatita naranja" style="flex:1;padding:5px 8px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:4px;font-size:11px;">
+      <button type="button" id="yt-video-apply-btn" style="padding:5px 8px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:4px;font-size:11px;cursor:pointer;">▶</button>
+    </div>
+  </div>
+</aside>
+
+  <div id="hero-ui" class="bottom-corner-trigger">
+    <span class="subtle-note" id="display-subtitle">para ti</span>
+    <button class="star-link-btn" onclick="openMemories()">
+      <span class="star-dot">✦</span> <span id="display-title">ver recuerdos</span>
+    </button>
+  </div>
+
+  <section id="memory-stage" class="hidden">
+    <p id="empty-memory-msg" class="hidden">No hay recuerdos guardados. Abre ⚙ configurar y sube fotos.</p>
+    <div class="memory-caption-box" id="caption-container">
+      <p id="memory-caption"></p>
+      <span id="memory-counter"></span>
+    </div>
+    <div class="memory-nav">
+      <button class="minimal-btn" id="prev-btn" onclick="prevMemory()">←</button>
+      <button class="minimal-btn" id="close-memories-btn" onclick="closeMemories()">volver al video</button>
+      <button class="minimal-btn" id="next-btn" onclick="nextMemory()">→</button>
+    </div>
+  </section>
+
+  <audio id="bg-audio" loop></audio>
+
+  <script id="app-export-data" type="application/json">{"lang":"es","title":"ver recuerdos","subtitle":"para ti","asciiColor":"#d8f3dc","colorLabel":"🎨 menta","charCellSize":4,"memories":[],"audioData":"","musicTrack":{"videoId":"-MlmyVs2iwo","title":"Amor Platonico","artist":"OneTapes1950s"},"videoData":"","youtubeVideoId":""}</script>
+  <script>
+    const I18N = {"es":{"codeLabel":"🌐 ES","configure":"⚙ configurar","panelTitle":"personalizar","lblLang":"🌐 Idioma / Language / 语言","lblTitle":"Texto del botón","lblSubtitle":"Nota sutil","lblColor":"Color ASCII (si subes video)","lblDensity":"Detalle de caracteres ASCII","lblVideo":"Video de fondo en TV (hasta 120MB, auto-optimiza)","lblPhotos":"Fotos para formar con estrellas","photoPlaceholder":"Mensaje para la última foto...","lblAudio":"Audio MP3 local (opcional)","lblSaved":"Recuerdos guardados:","btnExport":"⬇ Exportar página (index.html)","emptyMemories":"No hay recuerdos guardados. Abre ⚙ configurar y sube fotos.","backToVideo":"volver al video","defaultTitle":"ver recuerdos","defaultSubtitle":"para ti","memoryPrefix":"Recuerdo #","ytMusicLabel":"🎵 Buscar canción completa (o link YT):","ytMusicPlaceholder":"Canción, artista o URL...","ytVideoLabel":"📺 Video de YouTube en TV (opcional):","ytVideoPlaceholder":"Vacío = gatita naranja","ytEmptyQuery":"Escribe el nombre de una canción o artista","ytSearching":"⏳ Buscando canciones completas...","ytPickSong":"Toca una canción para escucharla completa:","ytLoadingSong":"⏳ Conectando audio de","ytBlocked":"⚠ Bloqueado por el autor, probando siguiente versión...","ytNoEmbeddable":"⚠ Ninguna versión permite reproducción externa. Prueba otro título.","mp3Loaded":"✓ Archivo MP3 cargado y sonando","videoTooLarge":"El video supera 120 MB: se verá aquí en vivo, pero al exportar se usará la gatita naranja.","videoCompressing":"⏳ Optimizando video para exportar","videoReady":"✓ Video listo y optimizado para exportar","colors":["menta","rosa","azul","verde","ámbar","blanco"],"colorOptions":["Menta suave","Rosa pastel","Azul hielo","Verde retro","Ámbar cálido","Blanco puro"]},"en":{"codeLabel":"🌐 EN","configure":"⚙ settings","panelTitle":"customize","lblLang":"🌐 Language / Idioma / 语言","lblTitle":"Button text","lblSubtitle":"Subtle note","lblColor":"ASCII color (if video uploaded)","lblDensity":"ASCII character detail","lblVideo":"TV background video (up to 120MB, auto-optimizes)","lblPhotos":"Photos to form with stars","photoPlaceholder":"Caption for the latest photo...","lblAudio":"Local MP3 audio (optional)","lblSaved":"Saved memories:","btnExport":"⬇ Export page (index.html)","emptyMemories":"No memories saved yet. Open ⚙ settings to upload photos.","backToVideo":"back to video","defaultTitle":"view memories","defaultSubtitle":"for you","memoryPrefix":"Memory #","ytMusicLabel":"🎵 Search full song (or YT link):","ytMusicPlaceholder":"Song, artist or URL...","ytVideoLabel":"📺 YouTube video on TV (optional):","ytVideoPlaceholder":"Empty = orange kitty","ytEmptyQuery":"Type a song name or artist","ytSearching":"⏳ Searching full songs...","ytPickSong":"Tap a song to play the full track:","ytLoadingSong":"⏳ Connecting audio for","ytBlocked":"⚠ Embed blocked by owner, trying next version...","ytNoEmbeddable":"⚠ No embeddable version found. Try another search.","mp3Loaded":"✓ Local MP3 loaded and playing","videoTooLarge":"Video exceeds 120 MB: it plays live here, but exporting falls back to the orange kitty.","videoCompressing":"⏳ Optimizing video for export","videoReady":"✓ Video optimized and ready to export","colors":["mint","pink","ice","green","amber","white"],"colorOptions":["Soft mint","Pastel pink","Ice blue","Retro green","Warm amber","Pure white"]},"zh":{"codeLabel":"🌐 简体","configure":"⚙ 设置","panelTitle":"自定义设置","lblLang":"🌐 语言 / Idioma / Language","lblTitle":"按钮文字","lblSubtitle":"温馨小语","lblColor":"ASCII 字符颜色（上传视频时生效）","lblDensity":"ASCII 字符精细度","lblVideo":"电视背景视频（最大 120MB，自动压缩优化）","lblPhotos":"星空照片（用星星汇聚成画面）","photoPlaceholder":"为最新照片添加留言...","lblAudio":"本地 MP3 音乐（可选）","lblSaved":"已保存的回忆：","btnExport":"⬇ 导出网页 (index.html)","emptyMemories":"暂无回忆照片。请打开 ⚙ 设置 上传照片。","backToVideo":"返回电视画面","defaultTitle":"查看回忆","defaultSubtitle":"送给你","memoryPrefix":"回忆 #","ytMusicLabel":"🎵 搜索完整歌曲（或 YouTube 链接）：","ytMusicPlaceholder":"输入歌名、歌手或链接...","ytVideoLabel":"📺 电视播放 YouTube 视频（可选）：","ytVideoPlaceholder":"留空 = 橘色小猫","ytEmptyQuery":"请输入歌曲名称或歌手","ytSearching":"⏳ 正在搜索完整歌曲...","ytPickSong":"点击歌曲播放完整版：","ytLoadingSong":"⏳ 正在连接音频","ytBlocked":"⚠ 该版本禁止外链播放，正在自动切换下一首...","ytNoEmbeddable":"⚠ 未找到可嵌入播放的版本，请尝试其他关键词。","mp3Loaded":"✓ 本地 MP3 已加载并播放","videoTooLarge":"视频超过 120 MB：当前可预览，但导出后将恢复为橘色小猫画面。","videoCompressing":"⏳ 正在压缩优化视频以便导出","videoReady":"✓ 视频已优化，可正常导出","colors":["薄荷","粉红","冰蓝","复古绿","暖琥珀","纯白"],"colorOptions":["柔和薄荷","樱花粉","冰川蓝","复古绿","温暖琥珀","纯净白"]}};
+
+const LANG_ORDER = ["es", "en", "zh"];
+
+let currentLang = "es";
+
+function t(key) {
+  return I18N[currentLang] && I18N[currentLang][key] || I18N.es[key] || key;
+}
+
+function setLanguage(lang) {
+  if (!I18N[lang]) lang = "es";
+  const prevLang = currentLang;
+  currentLang = lang;
+
+  const langSelect = document.getElementById('lang-select');
+  if (langSelect) langSelect.value = lang;
+
+  const langBtn = document.getElementById('lang-cycle-btn');
+  if (langBtn) langBtn.textContent = t('codeLabel');
+
+  const configBtn = document.getElementById('config-toggle-btn');
+  if (configBtn) configBtn.textContent = t('configure');
+
+  const mapIds = {
+    'lbl-panel-title': 'panelTitle',
+    'lbl-lang': 'lblLang',
+    'lbl-title': 'lblTitle',
+    'lbl-subtitle': 'lblSubtitle',
+    'lbl-color': 'lblColor',
+    'lbl-density': 'lblDensity',
+    'lbl-video': 'lblVideo',
+    'lbl-photos': 'lblPhotos',
+    'lbl-audio': 'lblAudio',
+    'lbl-saved': 'lblSaved',
+    'btn-export': 'btnExport',
+    'empty-memory-msg': 'emptyMemories',
+    'close-memories-btn': 'backToVideo',
+    'lbl-yt-music': 'ytMusicLabel',
+    'lbl-yt-video': 'ytVideoLabel' };
+
+
+  Object.keys(mapIds).forEach(elId => {
+    const el = document.getElementById(elId);
+    if (el) el.textContent = t(mapIds[elId]);
+  });
+
+  const photoTxt = document.getElementById('photo-text-input');
+  if (photoTxt) photoTxt.placeholder = t('photoPlaceholder');
+
+  const ytQ = document.getElementById('editor-yt-query');
+  if (ytQ) ytQ.placeholder = t('ytMusicPlaceholder');
+
+  const ytV = document.getElementById('yt-video-input');
+  if (ytV) ytV.placeholder = t('ytVideoPlaceholder');
+
+  const colorSelect = document.getElementById('ascii-color-select');
+  if (colorSelect) {
+    const opts = t('colorOptions');
+    Array.from(colorSelect.options).forEach((opt, i) => {
+      if (opts[i]) opt.textContent = opts[i];
+    });
+  }
+  const colorIdx = COLOR_PALETTE.findIndex(c => c.hex.toLowerCase() === asciiColor.toLowerCase());
+  const colorBtn = document.getElementById('color-cycle-btn');
+  if (colorBtn && colorIdx >= 0) {
+    colorBtn.textContent = `🎨 ${t('colors')[colorIdx]}`;
+  }
+
+  const titleInput = document.getElementById('title-input');
+  const subtitleInput = document.getElementById('subtitle-input');
+  if (titleInput && titleInput.value.trim() === I18N[prevLang].defaultTitle) {
+    titleInput.value = t('defaultTitle');
+  }
+  if (subtitleInput && subtitleInput.value.trim() === I18N[prevLang].defaultSubtitle) {
+    subtitleInput.value = t('defaultSubtitle');
+  }
+  updateTexts();
+}
+
+function cycleLanguage() {
+  const idx = LANG_ORDER.indexOf(currentLang);
+  const next = LANG_ORDER[(idx + 1) % LANG_ORDER.length];
+  setLanguage(next);
+}
+
+const asciiCanvas = document.getElementById('ascii-canvas');
+
+const asciiCtx = asciiCanvas.getContext('2d', { alpha: false });
+
+const sourceVideo = document.getElementById('source-video');
+
+const sampleCanvas = document.getElementById('ascii-sample-canvas');
+
+const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+const starCanvas = document.getElementById('star-canvas');
+
+const starCtx = starCanvas.getContext('2d');
+
+const tvCanvas = document.getElementById('pixel-tv-canvas');
+
+const tvCtx = tvCanvas.getContext('2d');
+
+const ytScreenBox = document.getElementById('yt-tv-screen-box');
+
+const ytMusicHolder = document.getElementById('yt-audio-hidden-holder');
+
+const bgAudio = document.getElementById('bg-audio');
+
+const ASCII_RAMP = "  ..,:;i1tfLCG08@";
+
+const COLOR_PALETTE = [{"name":"menta","hex":"#d8f3dc"},{"name":"rosa","hex":"#ffafcc"},{"name":"azul","hex":"#a8dadc"},{"name":"verde","hex":"#80ed99"},{"name":"ámbar","hex":"#ffd166"},{"name":"blanco","hex":"#ffffff"}];
+
+const PIPED_NODES = ["https://pipedapi.kavin.rocks","https://pipedapi.adminforge.de","https://pipedapi.in.projectsegfau.lt","https://api.piped.private.coffee"];
+
+const INVIDIOUS_NODES = ["https://inv.nadeko.net","https://invidious.nerdvpn.de","https://yewtu.be"];
+
+let asciiColor = "#d8f3dc";
+
+let charCellSize = 4;
+
+let hasCustomVideo = false;
+
+let embeddedVideoData = "";
+
+let youtubeVideoId = "";
+
+let savedMusicTrack = null;
+
+let currentSearchCandidates = [];
+
+let ytAudioPlayer = null;
+
+let ytAudioPlaying = false;
+
+let ytApiLoading = false;
+
+let usingDirectStream = false;
+
+let asciiTick = 0;
+
+let formingPhoto = false;
+
+let cachedTvKey = "";
+
+let tvScreenBounds = { x: 0, y: 0, w: 0, h: 0 };
+
+let orangeKitty = { normX: 0.5, dir: 1, state: 'walk', timer: 0, stepPhase: 0, blinkTimer: 0 };
+
+let stars = [];
+
+const NUM_STARS = 4200;
+
+let currentMemoryIndex = 0;
+
+let memories = [];
+
+let starAnimTime = 0;
+
+let morphProgress = 0;
+
+let catScene = { active: false, phase: 'loop_walk', phaseT: 0, dir: 1, stepPhase: 0, x: 0, y: 0, alpha: 1, scale: 1, startX: 0, startY: 0, crouchX: 0, crouchY: 0, arcOffsetX: 0, arcOffsetY: 0, nextPrepared: false, pendingIndex: null };
+
+const basePortraitCanvas = document.createElement('canvas');
+
+const basePortraitCtx = basePortraitCanvas.getContext('2d');
+
+function isLocalFileProtocol() {
+  return window.location.protocol === 'file:';
+}
+
+function extractYouTubeId(url) {
+  if (!url) return "";
+  const clean = url.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(clean)) return clean;
+  const reg = /(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|v\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const match = clean.match(reg);
+  return match ? match[1] : "";
+}
+
+function positionYtTvBox() {
+  if (!youtubeVideoId || formingPhoto || isLocalFileProtocol()) {
+    ytScreenBox.style.display = 'none';
+    return;
+  }
+  ytScreenBox.style.display = 'block';
+  ytScreenBox.style.left = tvScreenBounds.x + 'px';
+  ytScreenBox.style.top = tvScreenBounds.y + 'px';
+  ytScreenBox.style.width = tvScreenBounds.w + 'px';
+  ytScreenBox.style.height = tvScreenBounds.h + 'px';
+}
+
+function resizeCanvases() {
+  const w = window.innerWidth || document.documentElement.clientWidth;
+  const h = window.innerHeight || document.documentElement.clientHeight;
+  asciiCanvas.width = w;
+  asciiCanvas.height = h;
+  tvCanvas.width = w;
+  tvCanvas.height = h;
+  starCanvas.width = w;
+  starCanvas.height = h;
+  cachedTvKey = "";
+}
+
+function buildPixelArtTv(W, H, scrX, scrY, scrW, scrH) {
+  const px = 4;
+  const gw = Math.ceil(W / px);
+  const gh = Math.ceil(H / px);
+
+  const off = document.createElement('canvas');
+  off.width = gw;
+  off.height = gh;
+  const ctx = off.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const sx = Math.floor(scrX / px);
+  const sy = Math.floor(scrY / px);
+  const sw = Math.ceil(scrW / px);
+  const sh = Math.ceil(scrH / px);
+
+  ctx.fillStyle = '#5c3317';
+  ctx.fillRect(0, 0, gw, gh);
+
+  for (let y = 0; y < gh; y++) {
+    if (y % 4 === 0) {
+      ctx.fillStyle = '#4a2710';
+      ctx.fillRect(0, y, gw, 1);
+    } else if (y % 7 === 0) {
+      ctx.fillStyle = '#70401f';
+      ctx.fillRect(0, y, gw, 1);
+    }
+    const knotX = y * 19 % gw;
+    if (knotX < sx - 4 || knotX > sx + sw + 4) {
+      ctx.fillStyle = '#42210b';
+      ctx.fillRect(knotX, y, 4, 1);
+    }
+  }
+
+  ctx.fillStyle = '#8c532b';
+  ctx.fillRect(0, 0, gw, 2);
+  ctx.fillRect(0, 0, 2, gh);
+  ctx.fillStyle = '#2e1606';
+  ctx.fillRect(0, gh - 2, gw, 2);
+  ctx.fillRect(gw - 2, 0, 2, gh);
+
+  ctx.fillStyle = '#1f232b';
+  ctx.fillRect(0, 0, 3, 3);
+  ctx.fillRect(gw - 3, 0, 3, 3);
+  ctx.fillRect(0, gh - 3, 3, 3);
+  ctx.fillRect(gw - 3, gh - 3, 3, 3);
+
+  const bezelPad = 4;
+  const bx = Math.max(2, sx - bezelPad);
+  const by = Math.max(2, sy - bezelPad);
+  const bw = Math.min(gw - bx - 2, sw + bezelPad * 2);
+  const bh = Math.min(gh - by - 2, sh + bezelPad * 2);
+
+  ctx.fillStyle = '#232730';
+  ctx.fillRect(bx, by, bw, bh);
+
+  ctx.fillStyle = '#14171d';
+  ctx.fillRect(bx, by, bw, 1);
+  ctx.fillRect(bx, by, 1, bh);
+  ctx.fillStyle = '#3b4252';
+  ctx.fillRect(bx, by + bh - 1, bw, 1);
+  ctx.fillRect(bx + bw - 1, by, 1, bh);
+
+  ctx.fillStyle = '#4c566a';
+  ctx.fillRect(sx - 2, sy - 2, sw + 4, 1);
+  ctx.fillRect(sx - 2, sy - 2, 1, sh + 4);
+  ctx.fillStyle = '#101216';
+  ctx.fillRect(sx - 2, sy + sh + 1, sw + 4, 1);
+  ctx.fillRect(sx + sw + 1, sy - 2, 1, sh + 4);
+
+  const rightMargin = gw - (bx + bw);
+  if (rightMargin >= 18) {
+    const panX = bx + bw + 3;
+    const panW = rightMargin - 5;
+    const panY = by;
+    const panH = bh;
+
+    ctx.fillStyle = '#1d2026';
+    ctx.fillRect(panX, panY, panW, panH);
+    ctx.fillStyle = '#111317';
+    ctx.fillRect(panX, panY, panW, 1);
+    ctx.fillRect(panX, panY, 1, panH);
+    ctx.fillStyle = '#353b47';
+    ctx.fillRect(panX, panY + panH - 1, panW, 1);
+    ctx.fillRect(panX + panW - 1, panY, 1, panH);
+
+    const midX = panX + Math.floor(panW / 2);
+    const dialRadius = Math.min(7, Math.floor((panW - 4) / 2));
+
+    const drawPixelKnob = (cy, angleOffset) => {
+      for (let dy = -dialRadius; dy <= dialRadius; dy++) {
+        for (let dx = -dialRadius; dx <= dialRadius; dx++) {
+          const dist = Math.hypot(dx, dy);
+          if (dist <= dialRadius) {
+            if (dist > dialRadius - 1.3) {
+              ctx.fillStyle = '#111317';
+            } else if (dx + dy < -1) {
+              ctx.fillStyle = '#aeb6c4';
+            } else if (dx + dy > 2) {
+              ctx.fillStyle = '#525966';
+            } else {
+              ctx.fillStyle = '#7f8796';
+            }
+            ctx.fillRect(midX + dx, cy + dy, 1, 1);
+          }
+        }
+      }
+      ctx.fillStyle = '#1a1d24';
+      if (angleOffset === 0) {
+        ctx.fillRect(midX - 1, cy - dialRadius + 2, 2, dialRadius);
+      } else {
+        ctx.fillRect(midX - 1, cy - 1, dialRadius - 1, 2);
+      }
+    };
+
+    const dial1Y = panY + Math.floor(panH * 0.22);
+    const dial2Y = panY + Math.floor(panH * 0.44);
+
+    if (dialRadius >= 3) {
+      drawPixelKnob(dial1Y, 0);
+      drawPixelKnob(dial2Y, 1);
+    }
+
+    const ledY = dial2Y + dialRadius + 5;
+    if (ledY + 4 < panY + panH - 10) {
+      ctx.fillStyle = '#3b4252';
+      ctx.fillRect(midX - 3, ledY, 6, 3);
+      ctx.fillStyle = '#ff3b3b';
+      ctx.fillRect(midX - 1, ledY + 1, 2, 1);
+    }
+
+    const spkTop = ledY + 7;
+    const spkBottom = panY + panH - 4;
+    for (let y = spkTop; y <= spkBottom; y += 2) {
+      ctx.fillStyle = '#0d0f12';
+      ctx.fillRect(panX + 3, y, panW - 6, 1);
+      ctx.fillStyle = '#2c313c';
+      ctx.fillRect(panX + 3, y + 1, panW - 6, 1);
+    }
+  }
+
+  ctx.clearRect(sx, sy, sw, sh);
+
+  ctx.fillStyle = '#232730';
+  ctx.fillRect(sx, sy, 3, 1);
+  ctx.fillRect(sx, sy + 1, 2, 1);
+  ctx.fillRect(sx, sy + 2, 1, 1);
+  ctx.fillRect(sx + sw - 3, sy, 3, 1);
+  ctx.fillRect(sx + sw - 2, sy + 1, 2, 1);
+  ctx.fillRect(sx + sw - 1, sy + 2, 1, 1);
+  ctx.fillRect(sx, sy + sh - 1, 3, 1);
+  ctx.fillRect(sx, sy + sh - 2, 2, 1);
+  ctx.fillRect(sx, sy + sh - 3, 1, 1);
+  ctx.fillRect(sx + sw - 3, sy + sh - 1, 3, 1);
+  ctx.fillRect(sx + sw - 2, sy + sh - 2, 2, 1);
+  ctx.fillRect(sx + sw - 1, sy + sh - 3, 1, 1);
+
+  tvCtx.clearRect(0, 0, W, H);
+  tvCtx.imageSmoothingEnabled = false;
+  tvCtx.drawImage(off, 0, 0, gw, gh, 0, 0, gw * px, gh * px);
+
+  tvScreenBounds = {
+    x: sx * px,
+    y: sy * px,
+    w: sw * px,
+    h: sh * px };
+
+  positionYtTvBox();
+}
+
+function drawOrangeKittyTvScene(ctx, sx, sy, sw, sh, tick) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sx, sy, sw, sh);
+  ctx.clip();
+
+  ctx.fillStyle = '#070a12';
+  ctx.fillRect(sx, sy, sw, sh);
+
+  for (let i = 0; i < 26; i++) {
+    const starX = sx + (i * 73 + 29) % Math.max(10, sw);
+    const starY = sy + (i * 47 + 19) % Math.max(10, Math.floor(sh * 0.62));
+    const pulse = Math.sin(tick * 1.8 + i) * 0.5 + 0.5;
+    ctx.fillStyle = pulse > 0.5 ? '#ffd166' : '#bde0fe';
+    ctx.globalAlpha = 0.25 + pulse * 0.65;
+    ctx.fillRect(Math.round(starX), Math.round(starY), 3, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  const floorY = sy + Math.floor(sh * 0.78);
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(sx, floorY, sw, sh - (floorY - sy));
+  ctx.fillStyle = '#1f2937';
+  ctx.fillRect(sx, floorY, sw, 4);
+
+  orangeKitty.timer += 1;
+  orangeKitty.blinkTimer += 1;
+
+  if (orangeKitty.state === 'walk') {
+    orangeKitty.stepPhase += 0.11;
+    orangeKitty.normX += 0.0022 * orangeKitty.dir;
+    if (orangeKitty.normX > 0.76) {
+      orangeKitty.normX = 0.76;
+      orangeKitty.dir = -1;
+    } else if (orangeKitty.normX < 0.24) {
+      orangeKitty.normX = 0.24;
+      orangeKitty.dir = 1;
+    }
+    if (orangeKitty.timer > 150) {
+      orangeKitty.state = 'look';
+      orangeKitty.timer = 0;
+    }
+  } else {
+    if (orangeKitty.timer > 140) {
+      orangeKitty.state = 'walk';
+      orangeKitty.timer = 0;
+      if (Math.random() > 0.5) orangeKitty.dir *= -1;
+    }
+  }
+
+  const catX = Math.round(sx + sw * orangeKitty.normX);
+  const catY = floorY;
+  const px = Math.max(4, Math.min(7, Math.floor(Math.min(sw, sh) / 72)));
+  const isBlinking = orangeKitty.blinkTimer % 160 > 152;
+
+  const C = {
+    O: '#1a0f08',
+    M: '#f48c06',
+    D: '#dc2f02',
+    L: '#ffba08',
+    W: '#fff8f0',
+    P: '#ff8fab',
+    E: '#2b2d42',
+    G: '#ffffff' };
+
+
+  const blit = (grid, ox, oy) => {
+    for (let r = 0; r < grid.length; r++) {
+      const row = grid[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch !== '.' && C[ch]) {
+          ctx.fillStyle = C[ch];
+          ctx.fillRect(catX + (ox + c) * px, catY + (oy + r) * px, px, px);
+        }
+      }
+    }
+  };
+
+  if (orangeKitty.state === 'look') {
+    const tailOffset = Math.round(Math.sin(tick * 2.2));
+    const frontTail = [
+    "......OO",
+    ".....OMO",
+    "....OMDO",
+    "....OMO."];
+
+    blit(frontTail, 5 + tailOffset, -6);
+
+    const frontCat = [
+    "..OO.....OO..",
+    ".OMMO...OMMO.",
+    ".OMPO...OMPO.",
+    "OMMMMDMDMMMMO",
+    "OMMMMMMMMMMMO",
+    isBlinking ? "OMOOOMMMOOOMO" : "OMGEOMMMGEOMO",
+    isBlinking ? "OMMMMMMMMMMMO" : "OMEEMMMMEEMMO",
+    ".OMMMMPMMMMO.",
+    "..OOOOOOOOO..",
+    "..OMMWWWMMO..",
+    ".OMMMWWWMMMO.",
+    ".OMDMWWWMDMO.",
+    ".OOWWOOOWWOO.",
+    "..OO.....OO.."];
+
+    blit(frontCat, -6, -14);
+  } else {
+    ctx.save();
+    ctx.translate(catX, catY);
+    if (orangeKitty.dir < 0) ctx.scale(-1, 1);
+
+    const frame = Math.floor(orangeKitty.stepPhase) % 4;
+    const bobY = frame === 1 || frame === 3 ? -1 : 0;
+
+    const blitSide = (grid, ox, oy) => {
+      for (let r = 0; r < grid.length; r++) {
+        const row = grid[r];
+        for (let c = 0; c < row.length; c++) {
+          const ch = row[c];
+          if (ch !== '.' && C[ch]) {
+            ctx.fillStyle = C[ch];
+            ctx.fillRect((ox + c) * px, (oy + r + bobY) * px, px, px);
+          }
+        }
+      }
+    };
+
+    const tailWag = frame === 1 || frame === 2 ? -1 : 0;
+    const sideTail = [
+    "OO......",
+    "OMO.....",
+    "OMDO....",
+    ".OMMO...",
+    "..OMDOOO",
+    "...OOOOO"];
+
+    blitSide(sideTail, -13, -11 + tailWag);
+
+    const sideBody = [
+    "..OOOOOOOOOO..",
+    ".OMMDMMMMDMMO.",
+    "OMMMDMMMMDMMMO",
+    "OMMMMMMMMMMMWO",
+    "OMMMMMMMMMMWWO"];
+
+    blitSide(sideBody, -7, -9);
+
+    const sideLegs = [
+    [".OMMO....OMMO.", ".OWWO....OWWO.", ".OOOO....OOOO."],
+    ["..OMMO..OMMO..", "..OWWO..OWWO..", "..OOOO..OOOO.."],
+    ["...OMMOOMMO...", "...OWWOOWWO...", "...OOOOOOOO..."],
+    ["..OMMO..OMMO..", "..OWWO..OWWO..", "..OOOO..OOOO.."]];
+
+    blitSide(sideLegs[frame], -7, -4);
+
+    const sideHead = [
+    ".OO...OO.",
+    "OMMO.OMMO",
+    "OMMDMDMMO",
+    "OMLMMMMMO",
+    isBlinking ? "OMOOMMOOM" : "OMGO.OGMO",
+    isBlinking ? "OMMMMMMMO" : "OMEO.OEMO",
+    ".OMMPMMO.",
+    "..OOOOO.."];
+
+    blitSide(sideHead, 2, -14);
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function renderAsciiLoop() {
+  if (formingPhoto) {
+    ytScreenBox.style.display = 'none';
+    requestAnimationFrame(renderAsciiLoop);
+    return;
+  }
+
+  const W = asciiCanvas.width;
+  const H = asciiCanvas.height;
+  const cellH = Math.round(charCellSize * 1.45);
+
+  asciiCtx.font = `${cellH}px "Fira Code", monospace`;
+  const realCharW = asciiCtx.measureText("M").width || cellH * 0.6;
+
+  const hasVid = hasCustomVideo && sourceVideo.readyState >= 2;
+  const vidW = hasVid ? sourceVideo.videoWidth : 16;
+  const vidH = hasVid ? sourceVideo.videoHeight : 9;
+  const vidRatio = vidW / vidH;
+
+  const marginV = Math.max(24, Math.floor(H * 0.04));
+  const targetScrH = H - marginV * 2;
+  const maxScrW = W - 48;
+
+  let targetScrW = Math.round(targetScrH * vidRatio);
+  let targetScrX;
+
+  if (targetScrW < maxScrW - 90) {
+    targetScrX = Math.max(24, Math.floor((W - targetScrW) * 0.36));
+  } else {
+    targetScrW = Math.min(maxScrW, targetScrW);
+    targetScrX = Math.floor((W - targetScrW) * 0.5);
+  }
+  const targetScrY = Math.floor((H - targetScrH) * 0.5);
+
+  const tvKey = `${W}x${H}_${targetScrX}_${targetScrY}_${targetScrW}_${targetScrH}`;
+  if (tvKey !== cachedTvKey) {
+    cachedTvKey = tvKey;
+    buildPixelArtTv(W, H, targetScrX, targetScrY, targetScrW, targetScrH);
+  }
+
+  const sx = tvScreenBounds.x;
+  const sy = tvScreenBounds.y;
+  const sw = tvScreenBounds.w;
+  const sh = tvScreenBounds.h;
+
+  asciiCtx.fillStyle = "#030508";
+  asciiCtx.fillRect(0, 0, W, H);
+  asciiTick += 0.025;
+
+  if (youtubeVideoId && !isLocalFileProtocol()) {
+    positionYtTvBox();
+  } else if (hasVid) {
+    ytScreenBox.style.display = 'none';
+    const cols = Math.ceil(sw / realCharW) + 1;
+    const rows = Math.ceil(sh / cellH) + 1;
+    if (cols > 2 && rows > 2) {
+      if (sampleCanvas.width !== cols || sampleCanvas.height !== rows) {
+        sampleCanvas.width = cols;
+        sampleCanvas.height = rows;
+      }
+      asciiCtx.fillStyle = asciiColor;
+      asciiCtx.textBaseline = "top";
+      sampleCtx.drawImage(sourceVideo, 0, 0, vidW, vidH, 0, 0, cols, rows);
+      const data = sampleCtx.getImageData(0, 0, cols, rows).data;
+
+      for (let y = 0; y < rows; y++) {
+        let rowChars = "";
+        const scanlineDim = y % 3 === 0 ? 0.92 : 1.0;
+        for (let x = 0; x < cols; x++) {
+          const idx = (y * cols + x) * 4;
+          let lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+          lum = Math.min(1, Math.max(0, (lum - 0.08) * 1.28)) * scanlineDim;
+          const charIndex = lum * (ASCII_RAMP.length - 1) | 0;
+          rowChars += ASCII_RAMP[charIndex];
+        }
+        asciiCtx.fillText(rowChars, sx, sy + y * cellH);
+      }
+    }
+  } else {
+    ytScreenBox.style.display = 'none';
+    drawOrangeKittyTvScene(asciiCtx, sx, sy, sw, sh, asciiTick);
+  }
+
+  requestAnimationFrame(renderAsciiLoop);
+}
+
+function getVideoStatusLabel() {
+  let el = document.getElementById('video-compress-status');
+  if (!el) {
+    const vidInput = document.getElementById('video-upload-input') || document.querySelector('input[type="file"][accept*="video"]');
+    if (vidInput && vidInput.parentNode) {
+      el = document.createElement('span');
+      el.id = 'video-compress-status';
+      el.style.cssText = 'display:block;font-size:10px;color:#80ed99;margin-top:3px;line-height:1.3;';
+      vidInput.parentNode.insertBefore(el, vidInput.nextSibling);
+    }
+  }
+  return el;
+}
+
+function compressVideoForAsciiExport(file, onProgress) {
+  return new Promise(resolve => {
+    const tempUrl = URL.createObjectURL(file);
+    const tempVid = document.createElement('video');
+    tempVid.src = tempUrl;
+    tempVid.muted = true;
+    tempVid.playsInline = true;
+    tempVid.crossOrigin = "anonymous";
+
+    tempVid.onloadedmetadata = () => {
+      const origW = tempVid.videoWidth || 480;
+      const origH = tempVid.videoHeight || 270;
+      const maxW = 460;
+      const scale = Math.min(1, maxW / origW);
+      const targetW = Math.max(120, Math.round(origW * scale / 2) * 2);
+      const targetH = Math.max(80, Math.round(origH * scale / 2) * 2);
+
+      const c = document.createElement('canvas');
+      c.width = targetW;
+      c.height = targetH;
+      const ctx = c.getContext('2d');
+
+      const mimeTypes = [
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+      'video/mp4'];
+
+      const supportedMime = mimeTypes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+
+      if (!supportedMime || typeof c.captureStream !== 'function') {
+        URL.revokeObjectURL(tempUrl);
+        resolve("");
+        return;
+      }
+
+      const stream = c.captureStream(22);
+      const recorder = new MediaRecorder(stream, {
+        mimeType: supportedMime,
+        videoBitsPerSecond: 650000 });
+
+
+      const chunks = [];
+      recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        URL.revokeObjectURL(tempUrl);
+        const blob = new Blob(chunks, { type: supportedMime });
+        if (blob.size > 22 * 1024 * 1024) {
+          resolve("");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = ev => resolve(ev.target.result);
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(blob);
+      };
+
+      let stopped = false;
+      const finishRecording = () => {
+        if (stopped) return;
+        stopped = true;
+        if (recorder.state !== 'inactive') {
+          try {recorder.stop();} catch (e) {}
+        }
+      };
+
+      tempVid.onended = finishRecording;
+      tempVid.onerror = () => {
+        URL.revokeObjectURL(tempUrl);
+        resolve("");
+      };
+
+      const drawFrame = () => {
+        if (stopped || tempVid.paused || tempVid.ended) return;
+        ctx.drawImage(tempVid, 0, 0, targetW, targetH);
+        if (tempVid.duration > 0 && typeof onProgress === 'function') {
+          const pct = Math.min(99, Math.round(tempVid.currentTime / tempVid.duration * 100));
+          onProgress(pct);
+        }
+        requestAnimationFrame(drawFrame);
+      };
+
+      recorder.start(250);
+      tempVid.play().then(() => {
+        drawFrame();
+      }).catch(() => {
+        URL.revokeObjectURL(tempUrl);
+        resolve("");
+      });
+    };
+
+    tempVid.onerror = () => {
+      URL.revokeObjectURL(tempUrl);
+      resolve("");
+    };
+  });
+}
+
+async function loadCustomVideo(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  youtubeVideoId = "";
+  ytScreenBox.innerHTML = "";
+  ytScreenBox.style.display = 'none';
+
+  const url = URL.createObjectURL(file);
+  sourceVideo.src = url;
+  sourceVideo.play();
+  hasCustomVideo = true;
+  cachedTvKey = "";
+
+  const statusEl = getVideoStatusLabel();
+  const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+
+  if (file.size <= 12 * 1024 * 1024) {
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      embeddedVideoData = e.target.result;
+      if (statusEl) statusEl.textContent = `${t('videoReady')} (${sizeMB} MB)`;
+    };
+    reader.readAsDataURL(file);
+  } else if (file.size <= 120 * 1024 * 1024) {
+    embeddedVideoData = "";
+    if (statusEl) {
+      statusEl.style.color = '#ffd166';
+      statusEl.textContent = `${t('videoCompressing')} (${sizeMB} MB)... 0%`;
+    }
+    const compressedDataUrl = await compressVideoForAsciiExport(file, pct => {
+      if (statusEl) statusEl.textContent = `${t('videoCompressing')} (${sizeMB} MB)... ${pct}%`;
+    });
+    if (compressedDataUrl) {
+      embeddedVideoData = compressedDataUrl;
+      const finalMB = (compressedDataUrl.length * 0.75 / (1024 * 1024)).toFixed(1);
+      if (statusEl) {
+        statusEl.style.color = '#80ed99';
+        statusEl.textContent = `${t('videoReady')} (${sizeMB} MB → ${finalMB} MB)`;
+      }
+    } else {
+      if (statusEl) statusEl.textContent = "";
+      alert(t('videoTooLarge'));
+    }
+  } else {
+    embeddedVideoData = "";
+    if (statusEl) statusEl.textContent = "";
+    alert(t('videoTooLarge'));
+  }
+}
+
+function setYouTubeVideo(url) {
+  const id = extractYouTubeId(url);
+  if (!id) {
+    youtubeVideoId = "";
+    ytScreenBox.innerHTML = "";
+    ytScreenBox.style.display = 'none';
+    return;
+  }
+  youtubeVideoId = id;
+  hasCustomVideo = false;
+  sourceVideo.pause();
+  if (!isLocalFileProtocol()) {
+    ytScreenBox.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="border:0;width:100%;height:100%;object-fit:cover;"></iframe>`;
+  }
+  positionYtTvBox();
+}
+
+function ensureYouTubeIframeApi() {
+  return new Promise(resolve => {
+    if (window.YT && window.YT.Player) {
+      resolve(true);
+      return;
+    }
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (typeof prevReady === 'function') prevReady();
+      resolve(true);
+    };
+    if (!ytApiLoading) {
+      ytApiLoading = true;
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => resolve(false);
+      document.head.appendChild(tag);
+    }
+    setTimeout(() => resolve(Boolean(window.YT && window.YT.Player)), 4000);
+  });
+}
+
+async function fetchDirectAudioStreamUrl(videoId) {
+  for (const host of PIPED_NODES) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3200);
+      const res = await fetch(`${host}/streams/${videoId}`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const streams = Array.isArray(data.audioStreams) ? data.audioStreams : [];
+      const best = streams.
+      filter(s => s.url).
+      sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+      if (best && best.url) return best.url;
+    } catch (e) {}
+  }
+
+  for (const host of INVIDIOUS_NODES) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3200);
+      const res = await fetch(`${host}/api/v1/videos/${videoId}`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const formats = Array.isArray(data.adaptiveFormats) ? data.adaptiveFormats : [];
+      const audioFmt = formats.find(f => f.url && f.type && f.type.startsWith('audio/'));
+      if (audioFmt && audioFmt.url) return audioFmt.url;
+    } catch (e) {}
+  }
+
+  return null;
+}
+
+async function fetchRealYouTubeVideos(query) {
+  const formatSecs = sec => {
+    if (!sec || sec <= 0) return "";
+    const m = Math.floor(sec / 60);
+    const s = String(Math.floor(sec % 60)).padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
+  for (const host of PIPED_NODES) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3200);
+      const res = await fetch(`${host}/search?q=${encodeURIComponent(query)}&filter=videos`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const list = Array.isArray(data.items) ? data.items : [];
+      const parsed = list.
+      filter(it => it.url && it.url.includes('v=')).
+      slice(0, 7).
+      map(it => {
+        const vid = (it.url.split('v=')[1] || '').split('&')[0];
+        return {
+          videoId: vid,
+          title: it.title || query,
+          artist: it.uploaderName || "YouTube",
+          thumbnail: it.thumbnail || `https://i.ytimg.com/vi/${vid}/default.jpg`,
+          duration: formatSecs(it.duration) };
+
+      }).
+      filter(it => /^[a-zA-Z0-9_-]{11}$/.test(it.videoId));
+      if (parsed.length > 0) return parsed;
+    } catch (e) {}
+  }
+
+  for (const host of INVIDIOUS_NODES) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3200);
+      const res = await fetch(`${host}/api/v1/search?q=${encodeURIComponent(query)}&type=video`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const list = await res.json();
+      if (!Array.isArray(list)) continue;
+      const parsed = list.
+      filter(it => it.videoId && /^[a-zA-Z0-9_-]{11}$/.test(it.videoId)).
+      slice(0, 7).
+      map(it => ({
+        videoId: it.videoId,
+        title: it.title || query,
+        artist: it.author || "YouTube",
+        thumbnail: `https://i.ytimg.com/vi/${it.videoId}/default.jpg`,
+        duration: formatSecs(it.lengthSeconds) }));
+
+      if (parsed.length > 0) return parsed;
+    } catch (e) {}
+  }
+
+  try {
+    const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(ytUrl)}`;
+    const res = await fetch(proxyUrl);
+    if (res.ok) {
+      const json = await res.json();
+      const html = json && json.contents ? json.contents : "";
+      const seen = new Set();
+      const results = [];
+      const regex = /"videoId":"([a-zA-Z0-9_-]{11})".*?"title":\{"runs":\[\{"text":"([^"]+)"\}\]/g;
+      let m;
+      while ((m = regex.exec(html)) !== null && results.length < 7) {
+        if (!seen.has(m[1])) {
+          seen.add(m[1]);
+          results.push({
+            videoId: m[1],
+            title: m[2].replace(/\\u0026/g, '&'),
+            artist: "YouTube",
+            thumbnail: `https://i.ytimg.com/vi/${m[1]}/default.jpg`,
+            duration: "" });
+
+        }
+      }
+      if (results.length > 0) return results;
+    }
+  } catch (e) {}
+
+  return [];
+}
+
+async function searchYouTubeSongs(query, resultsId, statusId) {
+  const resultsEl = document.getElementById(resultsId);
+  const statusEl = document.getElementById(statusId);
+  if (!resultsEl) return;
+
+  const q = (query || "").trim();
+  if (!q) {
+    if (statusEl) statusEl.textContent = t('ytEmptyQuery');
+    return;
+  }
+
+  const directId = extractYouTubeId(q);
+  if (directId) {
+    currentSearchCandidates = [{ videoId: directId, title: "YouTube", artist: "Direct", thumbnail: "", duration: "" }];
+    playYouTubeMusicTrack(directId, "YouTube", "Direct", statusId, 0);
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = t('ytSearching');
+  resultsEl.innerHTML = "";
+
+  const tracks = await fetchRealYouTubeVideos(`${q} audio`);
+  currentSearchCandidates = tracks;
+
+  if (tracks.length === 0) {
+    if (statusEl) statusEl.textContent = t('ytNoEmbeddable');
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = t('ytPickSong');
+
+  tracks.forEach((item, index) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:4px;color:#fff;text-align:left;cursor:pointer;font-family:inherit;';
+    row.innerHTML = `
+      <img src="${item.thumbnail}" alt="" style="width:32px;height:32px;border-radius:3px;object-fit:cover;flex-shrink:0;background:#1f2937;" />
+      <div style="overflow:hidden;flex:1;">
+        <div style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1faee;">${item.title.replace(/</g, '&lt;')}</div>
+        <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;">${item.artist.replace(/</g, '&lt;')} ${item.duration ? `· <span style="color:#a8dadc;">${item.duration}</span>` : ''}</div>
+      </div>
+      <span style="font-size:10px;color:#ffd166;">▶</span>
+    `;
+    row.onclick = () => playYouTubeMusicTrack(item.videoId, item.title, item.artist, statusId, index);
+    resultsEl.appendChild(row);
+  });
+}
+
+async function playYouTubeMusicTrack(videoId, title, artist, statusId, candidateIndex = -1) {
+  const statusEl = document.getElementById(statusId) || document.getElementById('yt-music-status');
+  const musicBtn = document.getElementById('music-toggle-btn');
+
+  savedMusicTrack = { videoId, title, artist };
+  usingDirectStream = false;
+
+  if (bgAudio && !bgAudio.paused) bgAudio.pause();
+  if (ytAudioPlayer && typeof ytAudioPlayer.stopVideo === 'function') {
+    try {ytAudioPlayer.stopVideo();} catch (e) {}
+  }
+
+  if (statusEl) statusEl.textContent = `${t('ytLoadingSong')} "${title.slice(0, 22)}"...`;
+
+  const streamUrl = await fetchDirectAudioStreamUrl(videoId);
+  if (streamUrl && bgAudio) {
+    try {
+      bgAudio.src = streamUrl;
+      bgAudio.loop = true;
+      bgAudio.volume = 1.0;
+      await bgAudio.play();
+      usingDirectStream = true;
+      ytAudioPlaying = true;
+      ytMusicHolder.style.display = 'none';
+      if (musicBtn) musicBtn.textContent = "♪ on";
+      if (statusEl) statusEl.textContent = `♪ ${title.slice(0, 24)} — ${artist.slice(0, 14)}`;
+      return;
+    } catch (e) {
+      usingDirectStream = false;
+    }
+  }
+
+  const ready = await ensureYouTubeIframeApi();
+  ytMusicHolder.style.display = 'block';
+
+  if (!ready || !window.YT || !window.YT.Player) {
+    ytAudioPlayer = null;
+    ytMusicHolder.innerHTML = `<iframe width="220" height="220" src="https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&loop=1&playlist=${videoId}&controls=0&rel=0&playsinline=1" allow="autoplay; encrypted-media" frameborder="0" style="border:0;"></iframe>`;
+    ytAudioPlaying = true;
+    if (musicBtn) musicBtn.textContent = "♪ on";
+    if (statusEl) statusEl.textContent = `♪ ${title.slice(0, 24)} — ${artist.slice(0, 14)}`;
+    return;
+  }
+
+  ytMusicHolder.innerHTML = '<div id="yt-hidden-player-target"></div>';
+  ytAudioPlayer = new window.YT.Player('yt-hidden-player-target', {
+    height: '220',
+    width: '220',
+    videoId: videoId,
+    playerVars: {
+      autoplay: 1,
+      mute: 1,
+      controls: 0,
+      loop: 1,
+      playlist: videoId,
+      playsinline: 1,
+      rel: 0 },
+
+    events: {
+      onReady: e => {
+        e.target.mute();
+        e.target.playVideo();
+        setTimeout(() => {
+          try {
+            e.target.unMute();
+            e.target.setVolume(100);
+            if (e.target.getPlayerState() !== window.YT.PlayerState.PLAYING) {
+              e.target.playVideo();
+            }
+          } catch (err) {}
+        }, 450);
+      },
+      onStateChange: e => {
+        if (e.data === window.YT.PlayerState.PLAYING) {
+          try {
+            e.target.unMute();
+            e.target.setVolume(100);
+          } catch (err) {}
+          ytAudioPlaying = true;
+          if (musicBtn) musicBtn.textContent = "♪ on";
+          if (statusEl) statusEl.textContent = `♪ ${title.slice(0, 24)} — ${artist.slice(0, 14)}`;
+        } else if (e.data === window.YT.PlayerState.PAUSED) {
+          ytAudioPlaying = false;
+          if (musicBtn) musicBtn.textContent = "♪ off";
+        } else if (e.data === window.YT.PlayerState.ENDED) {
+          e.target.seekTo(0);
+          e.target.playVideo();
+        }
+      },
+      onError: () => {
+        ytAudioPlaying = false;
+        if (musicBtn) musicBtn.textContent = "♪ off";
+        if (candidateIndex >= 0 && candidateIndex + 1 < currentSearchCandidates.length) {
+          const next = currentSearchCandidates[candidateIndex + 1];
+          if (statusEl) statusEl.textContent = t('ytBlocked');
+          setTimeout(() => {
+            playYouTubeMusicTrack(next.videoId, next.title, next.artist, statusId, candidateIndex + 1);
+          }, 400);
+        } else {
+          if (statusEl) statusEl.textContent = t('ytNoEmbeddable');
+        }
+      } } });
+
+
+}
+
+function updateDensity(val) {
+  charCellSize = parseInt(val, 10);
+}
+
+function changeAsciiColor(color) {
+  asciiColor = color;
+  const idx = COLOR_PALETTE.findIndex(c => c.hex.toLowerCase() === color.toLowerCase());
+  const btn = document.getElementById('color-cycle-btn');
+  if (btn && idx >= 0) btn.textContent = `🎨 ${t('colors')[idx]}`;
+}
+
+function cycleAsciiColor() {
+  const idx = COLOR_PALETTE.findIndex(c => c.hex.toLowerCase() === asciiColor.toLowerCase());
+  const nextIdx = (idx + 1) % COLOR_PALETTE.length;
+  const next = COLOR_PALETTE[nextIdx];
+  asciiColor = next.hex;
+  const btn = document.getElementById('color-cycle-btn');
+  if (btn) btn.textContent = `🎨 ${t('colors')[nextIdx]}`;
+  const select = document.getElementById('ascii-color-select');
+  if (select) select.value = next.hex;
+}
+
+function drawCuteBlackCat(ctx, x, y, dir, pose, stepPhase, crouchProgress, alpha = 1, scale = 1) {
+  if (alpha <= 0.01) return;
+  const px = 3.5;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(dir * scale, scale);
+
+  const C = {
+    O: '#050608',
+    B: '#232730',
+    D: '#15181e',
+    L: '#383e4c',
+    Y: '#f9c74f',
+    W: '#ffffff',
+    N: '#a67b88' };
+
+
+  const blit = (grid, ox, oy) => {
+    for (let r = 0; r < grid.length; r++) {
+      const row = grid[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch !== '.' && C[ch]) {
+          ctx.fillStyle = C[ch];
+          ctx.fillRect((ox + c) * px, (oy + r) * px, px, px);
+        }
+      }
+    }
+  };
+
+  const headGrid = [
+  ".OO...OO.",
+  "OBBO.OBBO",
+  "OBBBBBBB0".replace('0', 'O'),
+  "OBLBBBBBO",
+  "OBWO.OWBO",
+  "OBYO.OYBO",
+  ".OBBNBB0.".replace('0', 'O'),
+  "..OOOOO.."];
+
+
+  const frame = Math.floor(stepPhase) % 4;
+  let headX = 2;
+  let headY = -14;
+  let bodyY = -9;
+
+  if (pose === 'crouch') {
+    headX = 3;
+    headY = -12;
+    bodyY = -8;
+  } else if (pose === 'leap') {
+    headX = 4;
+    headY = -13;
+    bodyY = -9;
+  } else if (frame === 1 || frame === 3) {
+    headY -= 1;
+    bodyY -= 1;
+  }
+
+  const tailWag = pose === 'crouch' ?
+  Math.round(Math.sin(crouchProgress * 22) * 1) :
+  frame === 1 || frame === 2 ? -1 : 0;
+
+  const tailGrid = [
+  "OO......",
+  "OBO.....",
+  "OBBO....",
+  ".OBBO...",
+  "..OBBOOO",
+  "...OOOOO"];
+
+  blit(tailGrid, -13, bodyY - 2 + tailWag);
+
+  if (pose === 'crouch') {
+    const crouchBody = [
+    "..OOOOOOOOOO..",
+    ".OBBBBBBBBBBO.",
+    "OBBBBBBBBBBBBO",
+    "OBBBBBBBBBBBBO",
+    "OOBBOOOOOOBBOO",
+    ".OOOO....OOOO."];
+
+    blit(crouchBody, -7, bodyY + 1);
+  } else if (pose === 'leap') {
+    const leapBody = [
+    "...OOOOOOOOOO...",
+    "..OBBBBBBBBBBO..",
+    ".OBBBBBBBBBBBBBO",
+    "OOBBOOOOOOOOBBOO",
+    "OOO..........OOO"];
+
+    blit(leapBody, -8, bodyY);
+  } else {
+    const bodyStand = [
+    "..OOOOOOOOOO..",
+    ".OBBBBBBBBBBO.",
+    "OBBBBBBBBBBBBO",
+    "OBBBBBBBBBBBBO",
+    "OBBBBBBBBBBBBO"];
+
+    blit(bodyStand, -7, bodyY);
+
+    const legsFrames = [
+    [".ODBO....OBBO.", ".ODBO....OBBO.", ".OOOO....OOOO."],
+    ["..ODBO..OBBO..", "..ODBO..OBBO..", "..OOOO..OOOO.."],
+    ["...ODBOOBBO...", "...ODBOOBBO...", "...OOOOOOOO..."],
+    ["..OBBO..ODBO..", "..OBBO..ODBO..", "..OOOO..OOOO.."]];
+
+    blit(legsFrames[frame], -7, bodyY + 5);
+  }
+
+  blit(headGrid, headX, headY);
+  ctx.restore();
+}
+
+function initStars() {
+  const W = starCanvas.width || window.innerWidth;
+  const H = starCanvas.height || window.innerHeight;
+  stars = [];
+  for (let i = 0; i < NUM_STARS; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      tx: Math.random() * W,
+      ty: Math.random() * H,
+      vx: 0,
+      vy: 0,
+      size: 1.2,
+      color: '#ffffff',
+      alpha: 1,
+      active: false,
+      isSparkle: false,
+      speed: 0.018 + Math.random() * 0.016,
+      swirl: (Math.random() - 0.5) * 1.6,
+      orbitRadius: 0.25 + Math.random() * 0.45,
+      orbitSpeed: 0.02 + Math.random() * 0.025,
+      phase: Math.random() * Math.PI * 2 });
+
+  }
+}
+
+function morphStarsToImage(imageSrc, fromCenterX = null, fromCenterY = null) {
+  morphProgress = 0;
+  const img = new Image();
+  img.onload = function () {
+    const W = starCanvas.width || window.innerWidth;
+    const H = starCanvas.height || window.innerHeight;
+
+    basePortraitCanvas.width = W;
+    basePortraitCanvas.height = H;
+    basePortraitCtx.clearRect(0, 0, W, H);
+
+    const maxDim = 210;
+    const ratio = Math.min(maxDim / img.width, maxDim / img.height);
+    const sampleW = Math.max(40, Math.floor(img.width * ratio));
+    const sampleH = Math.max(40, Math.floor(img.height * ratio));
+
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = sampleW;
+    offCanvas.height = sampleH;
+    const offCtx = offCanvas.getContext('2d');
+    offCtx.drawImage(img, 0, 0, sampleW, sampleH);
+
+    const data = offCtx.getImageData(0, 0, sampleW, sampleH).data;
+    const activePoints = [];
+
+    const displayMaxW = Math.min(W * 0.85, 580);
+    const displayMaxH = Math.min(H * 0.72, 580);
+    const displayScale = Math.min(displayMaxW / sampleW, displayMaxH / sampleH);
+
+    const offsetX = (W - sampleW * displayScale) / 2;
+    const offsetY = (H - sampleH * displayScale) / 2 - 22;
+
+    const lumGrid = new Float32Array(sampleW * sampleH);
+    for (let i = 0; i < sampleW * sampleH; i++) {
+      const idx = i * 4;
+      lumGrid[i] = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+    }
+
+    const getLum = (px, py) => {
+      const cx = Math.max(0, Math.min(sampleW - 1, px));
+      const cy = Math.max(0, Math.min(sampleH - 1, py));
+      return lumGrid[cy * sampleW + cx];
+    };
+
+    for (let y = 0; y < sampleH; y++) {
+      for (let x = 0; x < sampleW; x++) {
+        const nx = x / (sampleW - 1) * 2 - 1;
+        const ny = y / (sampleH - 1) * 2 - 1;
+        const radialDist = Math.hypot(nx * 0.84, ny * 0.84);
+
+        let edgeFade = 1;
+        if (radialDist > 0.80) {
+          edgeFade = Math.max(0, 1 - (radialDist - 0.80) / 0.34);
+          if (Math.random() > edgeFade * 0.92) continue;
+        }
+
+        const idx = (y * sampleW + x) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const a = data[idx + 3];
+        const lum = getLum(x, y);
+
+        const gx = -getLum(x - 1, y - 1) + getLum(x + 1, y - 1) -
+        2 * getLum(x - 1, y) + 2 * getLum(x + 1, y) -
+        getLum(x - 1, y + 1) + getLum(x + 1, y + 1);
+        const gy = -getLum(x - 1, y - 1) - 2 * getLum(x, y - 1) - getLum(x + 1, y - 1) +
+        getLum(x - 1, y + 1) + 2 * getLum(x, y + 1) + getLum(x + 1, y + 1);
+        const sobelEdge = Math.min(1, Math.hypot(gx, gy) * 1.6);
+
+        if (a > 80 && (lum > 0.04 || sobelEdge > 0.14)) {
+          const contrast = 1.24;
+          const lumLift = sobelEdge * 18;
+          const cr = Math.min(255, Math.max(22, Math.round((r - 128) * contrast + 136 + lumLift)));
+          const cg = Math.min(255, Math.max(22, Math.round((g - 128) * contrast + 136 + lumLift)));
+          const cb = Math.min(255, Math.max(28, Math.round((b - 128) * contrast + 144 + lumLift)));
+
+          const jitterFactor = 0.18 * (1 - sobelEdge * 0.75);
+          const px = offsetX + x * displayScale + (Math.random() - 0.5) * displayScale * jitterFactor;
+          const py = offsetY + y * displayScale + (Math.random() - 0.5) * displayScale * jitterFactor;
+          const dotSize = Math.max(1.2, displayScale * (0.58 + lum * 0.25 + sobelEdge * 0.22));
+          const alpha = Math.max(0.38, edgeFade * (0.72 + lum * 0.25 + sobelEdge * 0.25));
+
+          basePortraitCtx.globalAlpha = Math.min(1, alpha);
+          basePortraitCtx.fillStyle = `rgb(${cr},${cg},${cb})`;
+          basePortraitCtx.fillRect(px - dotSize * 0.5, py - dotSize * 0.5, dotSize, dotSize);
+
+          if (sobelEdge > 0.20 || lum > 0.62 || Math.random() > 0.80) {
+            activePoints.push({
+              x: px,
+              y: py,
+              color: `rgb(${Math.min(255, cr + 25)},${Math.min(255, cg + 25)},${Math.min(255, cb + 30)})`,
+              alpha: Math.min(1, alpha),
+              size: Math.max(1.2, dotSize * 0.85),
+              isSparkle: lum > 0.88 && Math.random() > 0.92 });
+
+          }
+        }
+      }
+    }
+    basePortraitCtx.globalAlpha = 1;
+
+    activePoints.sort(() => Math.random() - 0.5);
+    const limit = Math.min(activePoints.length, NUM_STARS - 140);
+
+    for (let i = 0; i < stars.length; i++) {
+      if (i < limit) {
+        stars[i].tx = activePoints[i].x;
+        stars[i].ty = activePoints[i].y;
+        stars[i].color = activePoints[i].color;
+        stars[i].alpha = activePoints[i].alpha;
+        stars[i].size = activePoints[i].size;
+        stars[i].isSparkle = activePoints[i].isSparkle;
+        stars[i].speed = 0.018 + Math.random() * 0.016;
+        stars[i].active = true;
+
+        if (fromCenterX !== null && fromCenterY !== null) {
+          const spread = (Math.random() - 0.5) * 140;
+          stars[i].x = fromCenterX + spread;
+          stars[i].y = fromCenterY + (Math.random() - 0.5) * 120;
+          stars[i].vx = (Math.random() - 0.5) * 5 + catScene.dir * 2.2;
+          stars[i].vy = (Math.random() - 0.5) * 5 - 1.5;
+        }
+      } else if (i < limit + 130) {
+        stars[i].tx = Math.random() * W;
+        stars[i].ty = Math.random() * H;
+        stars[i].color = '#bde0fe';
+        stars[i].alpha = 0.45;
+        stars[i].size = 1.4;
+        stars[i].speed = 0.015;
+        stars[i].isSparkle = Math.random() > 0.85;
+        stars[i].active = true;
+      } else {
+        stars[i].active = false;
+      }
+    }
+  };
+  img.src = imageSrc;
+}
+
+function sweepStarsFromJump(catX, catY, dir) {
+  const radius = 165;
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i];
+    if (!s.active) continue;
+    const dx = s.x - catX;
+    const dy = s.y - catY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < radius) {
+      const push = (1 - dist / radius) * 14 + 3;
+      const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.9;
+      s.vx = Math.cos(angle) * push + dir * 4;
+      s.vy = Math.sin(angle) * push - 2;
+    }
+  }
+}
+
+function animateStars() {
+  if (!formingPhoto) {
+    requestAnimationFrame(animateStars);
+    return;
+  }
+
+  starAnimTime += 0.03;
+
+  if (!catScene.active || catScene.nextPrepared) {
+    morphProgress = Math.min(1, morphProgress + 0.0045);
+  }
+
+  const W = starCanvas.width;
+  const H = starCanvas.height;
+  starCtx.clearRect(0, 0, W, H);
+
+  let currentPose = 'walk';
+  if (catScene.active) {
+    const centerX = W * 0.5;
+    const centerY = H * 0.47;
+
+    if (catScene.phase === 'loop_walk') {
+      currentPose = 'walk';
+      catScene.phaseT += 0.015;
+      catScene.stepPhase += 0.16;
+      const t = Math.min(1, catScene.phaseT);
+      const ease = t * t * (3 - 2 * t);
+
+      const prevX = catScene.x;
+      const loopCurve = Math.sin(t * Math.PI);
+      const loopSpin = Math.sin(t * Math.PI * 2);
+
+      catScene.x = catScene.startX + (catScene.crouchX - catScene.startX) * ease + loopSpin * catScene.arcOffsetX;
+      catScene.y = catScene.startY + (catScene.crouchY - catScene.startY) * ease + loopCurve * catScene.arcOffsetY;
+
+      const dx = catScene.x - prevX;
+      if (Math.abs(dx) > 0.25) {
+        catScene.dir = dx > 0 ? 1 : -1;
+      }
+
+      catScene.alpha = Math.min(1, t * 4);
+      catScene.scale = 0.45 + 0.55 * Math.min(1, t * 3);
+
+      if (t >= 1) {
+        catScene.phase = 'crouch';
+        catScene.phaseT = 0;
+        catScene.dir = catScene.crouchX < centerX ? 1 : -1;
+      }
+    } else if (catScene.phase === 'crouch') {
+      currentPose = 'crouch';
+      catScene.phaseT += 0.026;
+      catScene.x = catScene.crouchX;
+      catScene.y = catScene.crouchY;
+      catScene.alpha = 1;
+      catScene.scale = 1;
+
+      if (catScene.phaseT >= 1) {
+        catScene.phase = 'leap';
+        catScene.phaseT = 0;
+      }
+    } else if (catScene.phase === 'leap') {
+      currentPose = 'leap';
+      catScene.phaseT += 0.028;
+      const t = Math.min(1, catScene.phaseT);
+
+      const targetX = centerX + catScene.dir * 35;
+      const targetY = centerY + 15;
+      catScene.x = catScene.crouchX + (targetX - catScene.crouchX) * t;
+      catScene.y = catScene.crouchY + (targetY - catScene.crouchY) * t - Math.sin(t * Math.PI) * 55;
+
+      catScene.alpha = t < 0.45 ? 1 : Math.max(0, 1 - (t - 0.45) / 0.55);
+      catScene.scale = 1 - t * 0.25;
+
+      morphProgress = 0;
+      sweepStarsFromJump(catScene.x, catScene.y, catScene.dir);
+
+      if (t >= 0.65 && !catScene.nextPrepared) {
+        catScene.nextPrepared = true;
+        if (catScene.pendingIndex !== null && memories.length > 0) {
+          currentMemoryIndex = catScene.pendingIndex;
+          const nextMem = memories[currentMemoryIndex];
+          document.getElementById('memory-caption').textContent = nextMem.caption;
+          document.getElementById('memory-counter').textContent = `${currentMemoryIndex + 1} / ${memories.length}`;
+          morphStarsToImage(nextMem.src, centerX, centerY);
+        }
+      }
+
+      if (t >= 1) {
+        catScene.active = false;
+      }
+    }
+  }
+
+  if (morphProgress > 0.45) {
+    const t = (morphProgress - 0.45) / 0.55;
+    const smoothEase = t * t * (3 - 2 * t);
+    starCtx.globalAlpha = smoothEase * 0.92;
+    starCtx.drawImage(basePortraitCanvas, 0, 0);
+  }
+
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i];
+    if (!s.active) continue;
+
+    s.phase += s.orbitSpeed;
+
+    if (Math.abs(s.vx) > 0.1 || Math.abs(s.vy) > 0.1) {
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vx *= 0.92;
+      s.vy *= 0.92;
+    } else {
+      const dx = s.tx - s.x;
+      const dy = s.ty - s.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 4) {
+        const swirlFactor = Math.min(1, dist / 250) * s.swirl * 0.012;
+        s.x += dx * s.speed - dy * swirlFactor;
+        s.y += dy * s.speed + dx * swirlFactor;
+      } else {
+        s.x += dx * 0.04;
+        s.y += dy * 0.04;
+      }
+    }
+
+    const px = s.x + Math.cos(s.phase) * s.orbitRadius;
+    const py = s.y + Math.sin(s.phase * 1.1) * s.orbitRadius;
+
+    starCtx.globalAlpha = s.alpha * (0.72 + Math.sin(s.phase * 2.2) * 0.28);
+    starCtx.fillStyle = s.color;
+    const d = s.size * 1.5;
+    starCtx.fillRect(px - d * 0.5, py - d * 0.5, d, d);
+
+    if (s.isSparkle && Math.sin(s.phase * 2.5) > 0.45) {
+      const flare = s.size * 3.2;
+      starCtx.fillRect(px - flare, py - 0.4, flare * 2, 0.8);
+      starCtx.fillRect(px - 0.4, py - flare, 0.8, flare * 2);
+    }
+  }
+
+  starCtx.globalAlpha = 1;
+
+  if (catScene.active) {
+    drawCuteBlackCat(
+    starCtx,
+    catScene.x,
+    catScene.y,
+    catScene.dir,
+    currentPose,
+    catScene.stepPhase,
+    catScene.phaseT,
+    catScene.alpha,
+    catScene.scale);
+
+  }
+
+  requestAnimationFrame(animateStars);
+}
+
+function getButtonOrigin(btnId) {
+  const el = document.getElementById(btnId);
+  if (el) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+    }
+  }
+  return { x: starCanvas.width * 0.5, y: starCanvas.height - 42 };
+}
+
+function openMemories() {
+  const triggerBtn = document.querySelector('.star-link-btn');
+  let origin = { x: window.innerWidth - 110, y: window.innerHeight - 40 };
+  if (triggerBtn) {
+    const r = triggerBtn.getBoundingClientRect();
+    if (r.width > 0) origin = { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+  }
+
+  resizeCanvases();
+  formingPhoto = true;
+  catScene.active = false;
+  ytScreenBox.style.display = 'none';
+
+  starCanvas.classList.remove('hidden');
+  document.getElementById('hero-ui').classList.add('hidden');
+  document.getElementById('ascii-canvas').classList.add('dimmed');
+  tvCanvas.style.opacity = '0.08';
+  document.getElementById('memory-stage').classList.remove('hidden');
+
+  if (memories.length === 0) {
+    document.getElementById('empty-memory-msg').classList.remove('hidden');
+    document.getElementById('caption-container').classList.add('hidden');
+    document.getElementById('prev-btn').classList.add('hidden');
+    document.getElementById('next-btn').classList.add('hidden');
+  } else {
+    document.getElementById('empty-memory-msg').classList.add('hidden');
+    document.getElementById('caption-container').classList.remove('hidden');
+    document.getElementById('prev-btn').classList.remove('hidden');
+    document.getElementById('next-btn').classList.remove('hidden');
+    showMemory(currentMemoryIndex, true, -1, origin);
+  }
+
+  if (usingDirectStream && bgAudio && bgAudio.src && bgAudio.paused) {
+    bgAudio.play().then(() => {
+      document.getElementById('music-toggle-btn').textContent = "♪ on";
+    }).catch(() => {});
+  } else if (ytAudioPlayer && savedMusicTrack && !ytAudioPlaying) {
+    try {ytAudioPlayer.unMute();ytAudioPlayer.playVideo();} catch (e) {}
+  } else {
+    const audio = document.getElementById('bg-audio');
+    if (audio && audio.src && audio.paused) {
+      audio.play().then(() => {
+        document.getElementById('music-toggle-btn').textContent = "♪ on";
+      }).catch(() => {});
+    }
+  }
+}
+
+function closeMemories() {
+  formingPhoto = false;
+  catScene.active = false;
+  starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+  starCanvas.classList.add('hidden');
+
+  document.getElementById('ascii-canvas').classList.remove('dimmed');
+  tvCanvas.style.opacity = '1';
+  document.getElementById('hero-ui').classList.remove('hidden');
+  document.getElementById('memory-stage').classList.add('hidden');
+  positionYtTvBox();
+}
+
+function showMemory(idx, withCatJump = true, dir = 1, customOrigin = null) {
+  if (memories.length === 0) return;
+  const targetIdx = (idx + memories.length) % memories.length;
+
+  if (withCatJump && formingPhoto) {
+    const W = starCanvas.width || window.innerWidth;
+    const H = starCanvas.height || window.innerHeight;
+    const origin = customOrigin || getButtonOrigin(dir > 0 ? 'next-btn' : 'prev-btn');
+
+    const crouchX = dir > 0 ?
+    Math.max(95, W * 0.5 - 210) :
+    Math.min(W - 95, W * 0.5 + 210);
+    const crouchY = H * 0.56;
+
+    catScene = {
+      active: true,
+      phase: 'loop_walk',
+      phaseT: 0,
+      dir: dir,
+      stepPhase: 0,
+      x: origin.x,
+      y: origin.y,
+      alpha: 0.2,
+      scale: 0.45,
+      startX: origin.x,
+      startY: origin.y,
+      crouchX: crouchX,
+      crouchY: crouchY,
+      arcOffsetX: dir > 0 ? 115 : -115,
+      arcOffsetY: 48,
+      nextPrepared: false,
+      pendingIndex: targetIdx };
+
+    return;
+  }
+
+  currentMemoryIndex = targetIdx;
+  const mem = memories[currentMemoryIndex];
+
+  const W = starCanvas.width;
+  const H = starCanvas.height;
+  for (let i = 0; i < stars.length; i++) {
+    stars[i].x = Math.random() * W;
+    stars[i].y = Math.random() * H;
+    stars[i].vx = 0;
+    stars[i].vy = 0;
+  }
+
+  document.getElementById('memory-caption').textContent = mem.caption;
+  document.getElementById('memory-counter').textContent = `${currentMemoryIndex + 1} / ${memories.length}`;
+  morphStarsToImage(mem.src);
+}
+
+function nextMemory() {showMemory(currentMemoryIndex + 1, true, 1, getButtonOrigin('next-btn'));}
+
+function prevMemory() {showMemory(currentMemoryIndex - 1, true, -1, getButtonOrigin('prev-btn'));}
+
+function togglePanel() {
+  document.getElementById('editor-panel').classList.toggle('hidden');
+}
+
+function updateTexts() {
+  document.getElementById('display-title').textContent = document.getElementById('title-input').value;
+  document.getElementById('display-subtitle').textContent = document.getElementById('subtitle-input').value;
+}
+
+function handlePhotoUpload(event) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+
+  const customText = document.getElementById('photo-text-input').value.trim();
+
+  files.forEach((file, idx) => {
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      memories.push({
+        src: e.target.result,
+        caption: customText || `${t('memoryPrefix')}${memories.length + 1}` });
+
+      refreshSavedList();
+
+      if (idx === files.length - 1) {
+        currentMemoryIndex = memories.length - 1;
+        if (formingPhoto) {
+          openMemories();
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  event.target.value = "";
+}
+
+function updateLastCaption(val) {
+  if (memories.length > 0) {
+    memories[memories.length - 1].caption = val || `${t('memoryPrefix')}${memories.length}`;
+    refreshSavedList();
+    if (formingPhoto && currentMemoryIndex === memories.length - 1) {
+      document.getElementById('memory-caption').textContent = memories[memories.length - 1].caption;
+    }
+  }
+}
+
+function deleteMemory(index) {
+  memories.splice(index, 1);
+  refreshSavedList();
+  if (formingPhoto) {
+    if (currentMemoryIndex >= memories.length) currentMemoryIndex = 0;
+    openMemories();
+  }
+}
+
+function refreshSavedList() {
+  const list = document.getElementById('saved-memories-list');
+  if (!list) return;
+  const countEl = document.getElementById('saved-count');
+  if (countEl) countEl.textContent = memories.length;
+  list.innerHTML = "";
+  memories.forEach((m, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>#${i + 1} ${m.caption.slice(0, 18)}</span> <button onclick="deleteMemory(${i})">✕</button>`;
+    list.appendChild(li);
+  });
+}
+
+function loadAudio(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  savedMusicTrack = null;
+  usingDirectStream = false;
+  if (ytAudioPlayer && typeof ytAudioPlayer.stopVideo === 'function') {
+    try {ytAudioPlayer.stopVideo();} catch (e) {}
+  }
+  ytAudioPlayer = null;
+  ytAudioPlaying = false;
+  ytMusicHolder.innerHTML = "";
+  ytMusicHolder.style.display = 'none';
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    bgAudio.src = e.target.result;
+    bgAudio.play();
+    document.getElementById('music-toggle-btn').textContent = "♪ on";
+    const statusEl = document.getElementById('yt-music-status');
+    if (statusEl) statusEl.textContent = t('mp3Loaded');
+  };
+  reader.readAsDataURL(file);
+}
+
+function toggleAudio() {
+  if (usingDirectStream && bgAudio && bgAudio.src) {
+    if (bgAudio.paused) {
+      bgAudio.play().then(() => {
+        document.getElementById('music-toggle-btn').textContent = "♪ on";
+      }).catch(() => {});
+    } else {
+      bgAudio.pause();
+      document.getElementById('music-toggle-btn').textContent = "♪ off";
+    }
+    return;
+  }
+  if (ytAudioPlayer && savedMusicTrack) {
+    if (ytAudioPlaying) {
+      ytAudioPlayer.pauseVideo();
+    } else {
+      ytAudioPlayer.unMute();
+      ytAudioPlayer.setVolume(100);
+      ytAudioPlayer.playVideo();
+    }
+    return;
+  }
+  if (savedMusicTrack && savedMusicTrack.videoId) {
+    playYouTubeMusicTrack(savedMusicTrack.videoId, savedMusicTrack.title, savedMusicTrack.artist);
+    return;
+  }
+  if (!bgAudio.src) {
+    const panel = document.getElementById('editor-panel');
+    if (panel) panel.classList.remove('hidden');
+    return;
+  }
+  if (bgAudio.paused) {
+    bgAudio.play().then(() => {
+      document.getElementById('music-toggle-btn').textContent = "♪ on";
+    }).catch(() => {});
+  } else {
+    bgAudio.pause();
+    document.getElementById('music-toggle-btn').textContent = "♪ off";
+  }
+}
+
+window.addEventListener('resize', resizeCanvases);
+
+resizeCanvases();
+
+initStars();
+
+renderAsciiLoop();
+
+animateStars();
+
+document.addEventListener('pointerdown', () => {
+        if (usingDirectStream && bgAudio && bgAudio.src && bgAudio.paused) {
+          bgAudio.play().then(() => {
+            const musicBtn = document.getElementById('music-toggle-btn');
+            if (musicBtn) musicBtn.textContent = "♪ on";
+          }).catch(() => {});
+        } else if (ytAudioPlayer && savedMusicTrack && !ytAudioPlaying) {
+          try {
+            ytAudioPlayer.unMute();
+            ytAudioPlayer.setVolume(100);
+            ytAudioPlayer.playVideo();
+          } catch (e) {}
+        }
+      }, { once: true });
+
+window.addEventListener('DOMContentLoaded', () => {
+        const raw = document.getElementById('app-export-data').textContent;
+        const STATE = JSON.parse(raw);
+        asciiColor = STATE.asciiColor || "#d8f3dc";
+        charCellSize = STATE.charCellSize || 4;
+        memories = Array.isArray(STATE.memories) ? STATE.memories : [];
+        refreshSavedList();
+
+        const titleInput = document.getElementById('title-input');
+        const subtitleInput = document.getElementById('subtitle-input');
+        if (titleInput) titleInput.value = STATE.title || "";
+        if (subtitleInput) subtitleInput.value = STATE.subtitle || "";
+
+        setLanguage(STATE.lang || "es");
+
+        if (STATE.audioData) bgAudio.src = STATE.audioData;
+        if (STATE.videoData) {
+          embeddedVideoData = STATE.videoData;
+          sourceVideo.src = STATE.videoData;
+          hasCustomVideo = true;
+          sourceVideo.play().catch(() => {});
+        }
+        if (STATE.youtubeVideoId) {
+          setYouTubeVideo(STATE.youtubeVideoId);
+          const vIn = document.getElementById('yt-video-input');
+          if (vIn) vIn.value = STATE.youtubeVideoId;
+        }
+        if (STATE.musicTrack && STATE.musicTrack.videoId) {
+          playYouTubeMusicTrack(STATE.musicTrack.videoId, STATE.musicTrack.title, STATE.musicTrack.artist, 'yt-music-status');
+        }
+        const qInput = document.getElementById('editor-yt-query');
+        const qBtn = document.getElementById('editor-yt-btn');
+        if (qBtn && qInput) {
+          qBtn.addEventListener('click', () => searchYouTubeSongs(qInput.value, 'editor-yt-results', 'yt-music-status'));
+          qInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              searchYouTubeSongs(qInput.value, 'editor-yt-results', 'yt-music-status');
+            }
+          });
+        }
+        const videoInput = document.getElementById('yt-video-input');
+        const videoBtn = document.getElementById('yt-video-apply-btn');
+        if (videoInput && videoBtn) {
+          videoInput.addEventListener('change', () => setYouTubeVideo(videoInput.value));
+          videoBtn.addEventListener('click', () => setYouTubeVideo(videoInput.value));
+        }
+        resizeCanvases();
+        setTimeout(resizeCanvases, 100);
+      });
+  </script>
+</body>
+</html>
